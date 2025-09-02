@@ -1,0 +1,9 @@
+# State files
+state/
+*.json
+
+# Test files
+test-*.js
+
+# Node modules (if any get added later)
+node_modules/
