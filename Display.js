@@ -1,12 +1,15 @@
-class Display {
-  static DAMAGE_TYPE_ICONS = {
-    physical: "",
-    fire: "🔥",
-    water: "💧",
-    lightning: "⚡",
-  };
+import AnimationRenderer from './AnimationRenderer.js';
 
-  static createStatusLine(gameState, partyStats, enemyStats) {
+class Display {
+  static createStatusLine(gameState, animationState, partyStats, enemyStats) {
+    if (animationState) {
+      return AnimationRenderer.createStatusLine(gameState, animationState);
+    }
+    
+    return this.createLegacyStatusLine(gameState, partyStats, enemyStats);
+  }
+
+  static createLegacyStatusLine(gameState, partyStats, enemyStats) {
     const hpBar = "█".repeat(partyStats.hpPercent) + "░".repeat(10 - partyStats.hpPercent);
     const avgLevel = this.calculateAverageLevel(partyStats);
     const heroEmojis = this.getHeroEmojis(partyStats);
@@ -41,7 +44,7 @@ class Display {
     const emoji = actor.name.split(" ")[0];
     const hpPercent = Math.min(99, Math.round((actor.hp / actor.maxHp) * 100));
     const formattedHp = String(hpPercent).padStart(2, "0");
-    const damageIcon = this.DAMAGE_TYPE_ICONS[actor.damageType] || "";
+    const damageIcon = AnimationRenderer.DAMAGE_TYPE_ICONS[actor.damageType] || "";
     return `${emoji}${damageIcon} ${formattedHp} ${actor.attack}⚔${actor.defense}`;
   }
 }

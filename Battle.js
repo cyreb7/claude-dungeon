@@ -1,7 +1,8 @@
 class Battle {
-    constructor(party, enemyManager) {
+    constructor(party, enemyManager, animationState) {
         this.party = party;
         this.enemyManager = enemyManager;
+        this.animationState = animationState;
     }
     
     run(gameState) {
@@ -12,14 +13,52 @@ class Battle {
             return;
         }
         
+        if (this.animationState && this.animationState.hasActiveAnimations()) {
+            return;
+        }
+        
         gameState.incrementTurns();
         
-        this.performPartyAttack(enemyStats.nextEnemy, partyStats);
+        const attackResults = this.performPartyAttack(enemyStats.nextEnemy, partyStats);
+        
+        if (this.animationState && attackResults.length > 0) {
+            attackResults.forEach(result => {
+                this.animationState.queueAnimation('attack', {
+                    source: result.attacker.id,
+                    target: result.target.id,
+                    damage: result.damage,
+                    damageType: result.attacker.damageType,
+                    isHero: true
+                });
+            });
+        }
         
         if (this.isEnemyDefeated(enemyStats.nextEnemy)) {
+            if (this.animationState) {
+                this.animationState.queueAnimation('death', {
+                    actor: enemyStats.nextEnemy,
+                    isHero: false
+                });
+            }
             this.handleEnemyDefeat(partyStats);
         } else {
-            this.performEnemyCounterAttack(enemyStats.nextEnemy, partyStats);
+            const counterResult = this.performEnemyCounterAttack(enemyStats.nextEnemy, partyStats);
+            if (this.animationState && counterResult) {
+                this.animationState.queueAnimation('attack', {
+                    source: counterResult.attacker.id,
+                    target: counterResult.target.id,
+                    damage: counterResult.damage,
+                    damageType: counterResult.attacker.damageType,
+                    isHero: false
+                });
+                
+                if (counterResult.targetDied) {
+                    this.animationState.queueAnimation('death', {
+                        actor: counterResult.target,
+                        isHero: true
+                    });
+                }
+            }
         }
     }
     
@@ -28,12 +67,19 @@ class Battle {
     }
     
     performPartyAttack(enemy, partyStats) {
+        const results = [];
         partyStats.alive.forEach(hero => {
             if (enemy.isAlive() && hero.isAlive()) {
                 const damage = this.calculateDamage(hero, enemy);
                 enemy.takeDamage(damage);
+                results.push({
+                    attacker: hero,
+                    target: enemy,
+                    damage: damage
+                });
             }
         });
+        return results;
     }
     
     calculateDamage(attacker, defender) {
@@ -60,11 +106,19 @@ class Battle {
     }
     
     performEnemyCounterAttack(enemy, partyStats) {
-        if (partyStats.aliveCount === 0 || !enemy.isAlive()) return;
+        if (partyStats.aliveCount === 0 || !enemy.isAlive()) return null;
         
         const target = this.selectRandomTarget(partyStats.alive);
         const damage = this.calculateDamage(enemy, target);
+        const prevHp = target.hp;
         target.takeDamage(damage);
+        
+        return {
+            attacker: enemy,
+            target: target,
+            damage: damage,
+            targetDied: prevHp > 0 && target.hp <= 0
+        };
     }
     
     selectRandomTarget(aliveMembers) {

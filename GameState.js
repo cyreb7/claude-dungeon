@@ -21,7 +21,8 @@ class GameState {
             const saved = JSON.parse(fs.readFileSync(this.stateFile, 'utf-8'));
             return {
                 ...saved,
-                filesRead: saved.filesRead || []
+                filesRead: saved.filesRead || [],
+                animationState: saved.animationState || null
             };
         }
         
@@ -31,7 +32,8 @@ class GameState {
             filesRead: [],
             messagesCount: 0,
             battleLog: [],
-            turns: 0
+            turns: 0,
+            animationState: null
         };
     }
     
@@ -88,6 +90,14 @@ class GameState {
     
     setBattleLog(log) {
         this.state.battleLog = log;
+    }
+    
+    getAnimationState() {
+        return this.state.animationState;
+    }
+    
+    setAnimationState(animationState) {
+        this.state.animationState = animationState;
     }
 }
 

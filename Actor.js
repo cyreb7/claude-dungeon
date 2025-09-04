@@ -7,6 +7,7 @@ class Actor {
     };
     
     constructor(name, hp, maxHp, exp = 0, level = 1, baseStats = {}) {
+        this.id = baseStats.id || `${name.replace(/\s/g, '_')}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         this.name = name;
         this.hp = hp;
         this.maxHp = maxHp || hp;
